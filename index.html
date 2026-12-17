@@ -1,102 +1,109 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10101a">
-  <title>KY Melox — Your Music. Your World.</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10101a">
+<title>KY Melox — Your Music. Your World.</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--bg:#10101a;--panel:#191927;--panel2:#242238;--text:#f5f2fc;--muted:#a09caf;--purple:#a78bfa;--line:#302d43;--green:#7bd7ae}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;padding-bottom:100px}.shell{display:flex;min-height:100vh}.sidebar{width:238px;flex-shrink:0;background:#141420;border-right:1px solid var(--line);padding:25px 17px;display:flex;flex-direction:column}.brand{font:800 22px Manrope;display:flex;align-items:center;gap:9px}.brandmark{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#b59aff,#7050d1);font-size:24px}.brand b{color:var(--purple)}.tagline,.eyebrow{font-size:10px;letter-spacing:1.6px;color:#ac9bcf;font-weight:700}.tagline{margin:12px 0 27px 3px}.nav{display:grid;gap:7px}.nav button{border:0;background:transparent;color:var(--muted);text-align:left;padding:12px;border-radius:11px;cursor:pointer;font-size:14px}.nav button.active,.nav button:hover{background:#2a273b;color:white}.nav button span{margin-left:10px}.sidebox{margin-top:38px;background:#211f31;border:1px solid #3a354d;padding:15px;border-radius:15px}.sidebox p{font-size:12px;line-height:1.5;color:var(--muted)}.sidebox label,.primary{display:inline-block;border:0;background:linear-gradient(110deg,#ad92ff,#7958d5);color:#fff;padding:10px 13px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer}.sidefoot{margin-top:auto;color:#777487;font-size:11px}.main{width:100%;max-width:1350px;margin:auto;padding:24px 38px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:27px}.mobilebrand{display:none;font:800 17px Manrope}.search{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);padding:12px 16px;border-radius:30px;width:min(580px,75%)}.search input{background:none;border:0;outline:0;color:white;width:100%;font:inherit}.status{font-size:11px;color:#b8b0c8;background:#211f30;padding:8px 12px;border-radius:20px;white-space:nowrap}.hero{min-height:245px;border:1px solid #44365f;border-radius:23px;background:radial-gradient(circle at 83% 45%,#5b4386 0,#2c2541 31%,#1c1a2c 70%);padding:36px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}.hero h1{font:800 clamp(32px,4vw,48px) Manrope;letter-spacing:-1.7px;margin:12px 0}.hero h1 em{font-style:normal;color:#c5b0ff}.hero p.copy{color:var(--muted);max-width:500px;line-height:1.5}.orb{width:155px;height:155px;flex-shrink:0;margin-right:55px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#b49aff,#7150c9);font-size:55px;box-shadow:0 0 80px #9e79ff66;outline:1px solid #b9a2ff66;outline-offset:18px}.sectionhead{display:flex;justify-content:space-between;align-items:end;margin:32px 0 14px}.sectionhead h2{font:700 23px Manrope;margin:5px 0}.sectionhead .eyebrow{margin:0}.muted{color:var(--muted);font-size:13px;line-height:1.6}.languages{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.lang{border:1px solid #3a354c;border-radius:15px;min-height:125px;padding:16px;color:white;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px}.lang:hover{border-color:var(--purple);transform:translateY(-2px)}.lang strong{font:700 17px Manrope}.lang .script{font-size:27px;font-weight:700}.lang small{color:#d2cadf}.kn{background:linear-gradient(135deg,#573333,#2c202d)}.te{background:linear-gradient(135deg,#314b63,#202638)}.ta{background:linear-gradient(135deg,#5a3d66,#2c2039)}.hi{background:linear-gradient(135deg,#66502e,#30271e)}.view.hidden{display:none}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.chip{background:#211f30;border:1px solid #3a354d;color:#c9c3d5;padding:8px 13px;border-radius:22px;cursor:pointer}.chip.active{background:#7659b8;color:#fff;border-color:#a78bfa}.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:15px}.songcard{background:#191927;border:1px solid #2c293e;border-radius:14px;padding:11px;min-width:0}.art{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:#29253a}.songcard h3{font-size:13px;margin:10px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.songcard p{font-size:11px;color:var(--muted);margin:0 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cardactions{display:flex;gap:7px}.cardactions button,.cardactions a{flex:1;text-align:center;text-decoration:none;border:1px solid #49415f;background:#28243a;color:#eee;border-radius:8px;padding:8px 5px;font-size:11px;cursor:pointer}.cardactions .listen{background:#8060c6;border-color:#8060c6}.tracklist{display:grid;gap:7px}.track{display:grid;grid-template-columns:42px 1fr auto;gap:11px;align-items:center;background:#191927;border-radius:11px;padding:9px 11px}.track img{width:42px;height:42px;object-fit:cover;border-radius:7px}.track b,.track span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track b{font-size:13px}.track span{font-size:11px;color:var(--muted);margin-top:3px}.track button{background:none;border:0;color:#c9b8ff;cursor:pointer;font-size:17px}.empty{padding:27px;text-align:center;color:var(--muted);border:1px dashed #39364c;border-radius:15px;background:#171724}.player{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#171724;border-top:1px solid #343146;min-height:83px;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:18px;align-items:center;padding:10px 23px}.now{display:flex;align-items:center;gap:10px;min-width:0}.now img{width:47px;height:47px;border-radius:8px;object-fit:cover;background:#302742}.now b,.now span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now b{font-size:12px}.now span{font-size:10px;color:var(--muted);margin-top:4px}.controls{display:flex;justify-content:center;align-items:center;gap:20px}.controls button,.extra button{border:0;background:none;color:#d0c9dc;cursor:pointer}.controls .play{width:32px;height:32px;border-radius:50%;background:white;color:#171724;font-weight:800}.seek{display:flex;align-items:center;gap:8px;color:#aaa4b7;font-size:10px;margin-top:5px}.seek input{width:100%;accent-color:#a78bfa}.extra{display:flex;justify-content:flex-end;align-items:center;gap:8px}.extra input{width:90px;accent-color:#a78bfa}.localtag{font-size:10px;color:#8ed7b5}.notice{font-size:11px;color:#9993a9;line-height:1.5;margin-top:12px}
+@media(max-width:850px){.sidebar{width:190px}.main{padding:20px}.orb{width:120px;height:120px;margin-right:25px}.player{grid-template-columns:1fr 1fr}.extra{display:none}}
+@media(max-width:580px){body{padding-bottom:105px}.sidebar{display:none}.main{padding:14px}.top{flex-wrap:wrap}.mobilebrand{display:block}.search{order:3;width:100%}.hero{padding:22px;min-height:220px}.orb{display:none}.hero h1{font-size:32px}.languages{grid-template-columns:repeat(2,1fr)}.player{grid-template-columns:1fr;height:100px;padding:8px 12px}.now{display:none}.controls{margin:0}.results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">♫</span><span>KY <b>Melox</b></span></div>
-      <p class="eyebrow">YOUR MUSIC. YOUR WORLD.</p>
-      <nav>
-        <button class="nav-link active" data-view="home">⌂ <span>Home</span></button>
-        <button class="nav-link" data-view="search">⌕ <span>Search</span></button>
-        <button class="nav-link" data-view="library">▤ <span>Your Library</span></button>
-        <button class="nav-link" data-view="equalizer">≋ <span>Equalizer</span></button>
-      </nav>
-      <div class="sidebar-note">
-        <strong>Your own collection</strong>
-        <p>Add audio files from your device to play them here. This starter does not copy or fetch copyrighted music.</p>
-        <label class="upload-button">＋ Add music files<input id="fileInput" type="file" accept="audio/*" multiple hidden></label>
-      </div>
-      <div class="sidebar-foot">Personal music player · Prototype 0.1</div>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <div class="mobile-brand">♫ KY Melox</div>
-        <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search your songs, artists or albums…"></div>
-        <span class="local-pill">● Local player</span>
-      </header>
-
-      <section id="homeView" class="view">
-        <div class="hero">
-          <div>
-            <p class="eyebrow">WELCOME TO YOUR MUSIC SPACE</p>
-            <h1>Every language.<br><em>Every generation.</em></h1>
-            <p class="hero-copy">One personal library for Kannada, Telugu, Tamil and Hindi music.</p>
-            <button class="primary-button" id="heroAdd">＋ Add your songs</button>
-          </div>
-          <div class="hero-orb"><span>♫</span><i></i><i></i><i></i><i></i><i></i></div>
-        </div>
-
-        <div class="section-head"><div><p class="eyebrow">BROWSE YOUR COLLECTION</p><h2>Choose a language</h2></div></div>
-        <div class="language-grid">
-          <button class="language-card kannada" data-language="Kannada"><span>ಕ</span><b>Kannada</b><small>Sandalwood & classics</small></button>
-          <button class="language-card telugu" data-language="Telugu"><span>తె</span><b>Telugu</b><small>Melodies & mass hits</small></button>
-          <button class="language-card tamil" data-language="Tamil"><span>த</span><b>Tamil</b><small>Kollywood & evergreen</small></button>
-          <button class="language-card hindi" data-language="Hindi"><span>हि</span><b>Hindi</b><small>Bollywood & retro</small></button>
-        </div>
-
-        <div class="section-head"><div><p class="eyebrow">ON THIS DEVICE</p><h2>Your songs</h2></div><button class="text-button" data-view="library">View library →</button></div>
-        <div id="homeTracks" class="track-list empty-state"><div class="empty-icon">♫</div><b>Your music collection starts here</b><p>Add audio files from your device to see them in your library.</p></div>
-      </section>
-
-      <section id="searchView" class="view hidden">
-        <p class="eyebrow">FIND SOMETHING TO PLAY</p><h1>Search</h1>
-        <p class="muted">Searches the music files you've added to this browser. Online catalogue integrations can be added later using authorized sources.</p>
-        <div id="searchResults" class="track-list empty-state">Add music files, then search by title or filename.</div>
-      </section>
-
-      <section id="libraryView" class="view hidden">
-        <p class="eyebrow">YOUR PERSONAL COLLECTION</p><h1>Your Library</h1>
-        <div class="filter-row">
-          <button class="filter-chip selected" data-filter="All">All</button>
-          <button class="filter-chip" data-filter="Kannada">Kannada</button>
-          <button class="filter-chip" data-filter="Telugu">Telugu</button>
-          <button class="filter-chip" data-filter="Tamil">Tamil</button>
-          <button class="filter-chip" data-filter="Hindi">Hindi</button>
-          <button class="filter-chip" data-filter="Other">Other</button>
-        </div>
-        <div id="libraryTracks" class="track-list empty-state">No songs added yet. Select “Add music files” to begin.</div>
-      </section>
-
-      <section id="equalizerView" class="view hidden">
-        <p class="eyebrow">SHAPE YOUR SOUND</p><h1>Equalizer</h1>
-        <p class="muted">A browser-based 5-band equalizer for local audio playback. Browser and device support varies.</p>
-        <div class="eq-panel">
-          <div class="eq-top"><b>Custom sound</b><button id="eqReset" class="text-button">Reset</button></div>
-          <div class="eq-sliders" id="eqSliders"></div>
-          <div class="eq-presets"><button data-preset="flat">Flat</button><button data-preset="bass">Bass boost</button><button data-preset="vocal">Vocal</button><button data-preset="treble">Treble</button></div>
-        </div>
-        <p class="small-note">This starter equalizer processes audio played inside KY Melox. It cannot boost audio from other apps or override your device's system volume limits.</p>
-      </section>
-    </main>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><span class="brandmark">♫</span><span>KY <b>Melox</b></span></div>
+  <div class="tagline">YOUR MUSIC. YOUR WORLD.</div>
+  <nav class="nav">
+    <button class="active" data-view="home">⌂ <span>Home</span></button>
+    <button data-view="discover">⌕ <span>Discover music</span></button>
+    <button data-view="library">▤ <span>Your library</span></button>
+  </nav>
+  <div class="sidebox"><b>Your own collection</b><p>Add audio files from your device to play them here.</p><label>＋ Add music files<input id="files" type="file" accept="audio/*" multiple hidden></label></div>
+  <div class="sidefoot">Personal music player · Version 0.2</div>
+</aside>
+<main class="main">
+<header class="top">
+  <div class="mobilebrand">♫ KY Melox</div>
+  <div class="search"><span>⌕</span><input id="search" placeholder="Search songs, artists, albums..." autocomplete="off"></div>
+  <div class="status">● Online discovery + local player</div>
+</header>
+<section id="homeView" class="view">
+  <div class="hero"><div><div class="eyebrow">WELCOME TO YOUR MUSIC SPACE</div><h1>Every language.<br><em>Every generation.</em></h1><p class="copy">Discover music across Kannada, Telugu, Tamil and Hindi — and keep your own collection close.</p><button class="primary" id="discoverBtn">Explore music →</button></div><div class="orb">♫</div></div>
+  <div class="sectionhead"><div><div class="eyebrow">EXPLORE YOUR LANGUAGES</div><h2>Choose a language</h2></div></div>
+  <div class="languages">
+    <button class="lang kn" data-lang="Kannada"><span class="script">ಕ</span><strong>Kannada</strong><small>Sandalwood & classics</small></button>
+    <button class="lang te" data-lang="Telugu"><span class="script">తె</span><strong>Telugu</strong><small>Melodies & mass hits</small></button>
+    <button class="lang ta" data-lang="Tamil"><span class="script">த</span><strong>Tamil</strong><small>Kollywood & evergreen</small></button>
+    <button class="lang hi" data-lang="Hindi"><span class="script">हि</span><strong>Hindi</strong><small>Bollywood & retro</small></button>
   </div>
-
-  <footer class="player">
-    <div class="now-playing"><div class="cover" id="nowCover">♫</div><div class="now-meta"><b id="nowTitle">Nothing playing</b><span id="nowArtist">Add a song to get started</span></div></div>
-    <div class="player-center">
-      <div class="controls"><button id="prevBtn" title="Previous">|◀</button><button id="playBtn" class="play-button" title="Play">▶</button><button id="nextBtn" title="Next">▶|</button></div>
-      <div class="timeline"><span id="currentTime">0:00</span><input id="seekBar" type="range" min="0" max="100" value="0"><span id="duration">0:00</span></div>
-    </div>
-    <div class="player-extra"><button id="volumeIcon" title="Mute or unmute">◖))</button><input id="volumeBar" type="range" min="0" max="1" step="0.01" value="0.8"></div>
-    <audio id="audio" crossorigin="anonymous"></audio>
-  </footer>
-  <script src="app.js"></script>
+  <div class="sectionhead"><div><div class="eyebrow">START LISTENING</div><h2>Discover music</h2></div></div>
+  <p class="muted">Search the Apple Music catalogue for available previews and official listening links.</p>
+  <div class="chips"><button class="chip" data-query="Kannada hits">Kannada hits</button><button class="chip" data-query="Telugu hits">Telugu hits</button><button class="chip" data-query="Tamil hits">Tamil hits</button><button class="chip" data-query="Hindi hits">Hindi hits</button><button class="chip" data-query="Indian film music">Indian film music</button></div>
+  <div id="homeResults" class="results"><div class="empty">Choose a language or search for a song to discover available music.</div></div>
+</section>
+<section id="discoverView" class="view hidden">
+  <div class="eyebrow">ONLINE CATALOGUE</div><h1>Discover music</h1>
+  <p class="muted">Search Apple's public catalogue. Play the preview when one is available, or open the official listing for full listening options.</p>
+  <div class="chips"><button class="chip" data-query="Kannada">Kannada</button><button class="chip" data-query="Telugu">Telugu</button><button class="chip" data-query="Tamil">Tamil</button><button class="chip" data-query="Hindi">Hindi</button><button class="chip" data-query="Kannada latest songs">Latest Kannada</button><button class="chip" data-query="Telugu latest songs">Latest Telugu</button></div>
+  <div id="discoverResults" class="results"><div class="empty">Search for a song, singer, movie or language above.</div></div>
+  <p class="notice">Preview availability and catalogue coverage vary by song and region. Previews are short samples; full playback is provided by the linked music service under its terms.</p>
+</section>
+<section id="libraryView" class="view hidden">
+  <div class="eyebrow">YOUR PERSONAL COLLECTION</div><h1>Your library</h1>
+  <p class="muted">Audio files you choose from this device appear here. The browser does not upload them to this website.</p>
+  <div id="localTracks" class="tracklist empty">No local songs added yet. Use “Add music files” in the sidebar.</div>
+</section>
+</main>
+</div>
+<footer class="player">
+  <div class="now"><img id="nowArt" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%23352b50'/%3E%3Ctext x='50%25' y='60%25' font-size='42' text-anchor='middle' fill='white'%3E%E2%99%AB%3C/text%3E%3C/svg%3E"><div><b id="nowTitle">Nothing playing</b><span id="nowArtist">Search for a preview or add local music</span></div></div>
+  <div><div class="controls"><button id="prev">|◀</button><button class="play" id="play">▶</button><button id="next">▶|</button></div><div class="seek"><span id="elapsed">0:00</span><input id="progress" type="range" min="0" max="100" value="0"><span id="total">0:00</span></div></div>
+  <div class="extra"><button id="mute">◖))</button><input id="volume" type="range" min="0" max="1" step=".01" value=".8"></div>
+  <audio id="audio" crossorigin="anonymous"></audio>
+</footer>
+<script>
+const $=id=>document.getElementById(id), audio=$('audio');
+let local=[], queue=[], current=-1, currentKind='';
+const fmt=n=>Number.isFinite(n)?`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`:'0:00';
+function view(name){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(name+'View').classList.remove('hidden');document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===name))}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+$('discoverBtn').onclick=()=>{view('discover');$('search').focus()};
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function card(t){const i=queue.push(t)-1;return `<article class="songcard"><img class="art" src="${esc(t.artworkUrl100||'')}" alt="" onerror="this.style.visibility='hidden'"><h3 title="${esc(t.trackName)}">${esc(t.trackName)}</h3><p>${esc(t.artistName)} · ${esc(t.collectionName||'Single')}</p><div class="cardactions">${t.previewUrl?`<button class="listen" data-play-online="${i}">▶ Preview</button>`:`<button disabled>No preview</button>`}<a href="${esc(t.trackViewUrl||'https://music.apple.com/in/search?term='+encodeURIComponent(t.trackName||''))}" target="_blank" rel="noopener">Full song ↗</a></div></article>`}
+function bindCards(root){root.querySelectorAll('[data-play-online]').forEach(b=>b.onclick=()=>playQueue(Number(b.dataset.playOnline)))}
+async function searchMusic(term,target='discoverResults'){
+  const out=$(target);out.className='results';out.innerHTML='<div class="empty">Searching music catalogue…</div>';
+  try{
+    const url='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&media=music&country=IN&limit=30';
+    const response=await fetch(url);if(!response.ok)throw new Error('Catalogue request failed');
+    const data=await response.json();
+    const songs=(data.results||[]).filter(x=>x.kind==='song');
+    if(!songs.length){out.className='empty';out.textContent='No catalogue results found. Try another spelling, singer or movie.';return}
+    out.innerHTML=songs.map(card).join('');bindCards(out);
+  }catch(err){out.className='empty';out.innerHTML='Could not reach the music catalogue. Check your internet connection and try again.';console.error(err)}
+}
+let searchTimer;
+$('search').addEventListener('input',e=>{clearTimeout(searchTimer);const q=e.target.value.trim();if(q){view('discover');searchTimer=setTimeout(()=>searchMusic(q),450)}});
+document.querySelectorAll('[data-query]').forEach(b=>b.addEventListener('click',()=>{view('discover');$('search').value=b.dataset.query;searchMusic(b.dataset.query)}));
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{const q=b.dataset.lang+' Indian film songs';view('discover');$('search').value=q;searchMusic(q)}));
+function playQueue(i){const t=queue[i];if(!t||!t.previewUrl)return;current=i;currentKind='online';audio.src=t.previewUrl;audio.play().catch(()=>{});setNow(t.trackName,t.artistName,t.artworkUrl100)}
+function setNow(title,artist,art){$('nowTitle').textContent=title||'Unknown';$('nowArtist').textContent=artist||'';if(art)$('nowArt').src=art}
+$('files').addEventListener('change',e=>{[...e.target.files].filter(f=>f.type.startsWith('audio/')).forEach(f=>local.push({file:f,url:URL.createObjectURL(f),title:f.name.replace(/\.[^.]+$/,''),artist:'Local audio'}));renderLocal();if(local.length&&currentKind!=='local')playLocal(0);e.target.value=''});
+function renderLocal(){const box=$('localTracks');if(!local.length){box.className='tracklist empty';box.textContent='No local songs added yet. Use “Add music files” in the sidebar.';return}box.className='tracklist';box.innerHTML=local.map((t,i)=>`<div class="track"><div class="track" style="padding:0;background:none"><span style="font-size:22px">♫</span></div><div><b>${esc(t.title)}</b><span>${t.artist}</span></div><button data-local="${i}">▶</button></div>`).join('');box.querySelectorAll('[data-local]').forEach(b=>b.onclick=()=>playLocal(Number(b.dataset.local)))}
+function playLocal(i){const t=local[i];if(!t)return;current=i;currentKind='local';audio.src=t.url;audio.play().catch(()=>{});setNow(t.title,t.artist,'')}
+$('play').onclick=()=>{if(!audio.src)return;if(audio.paused)audio.play();else audio.pause()};
+$('prev').onclick=()=>{if(currentKind==='local'&&local.length)playLocal((current-1+local.length)%local.length);else if(queue.length)playQueue((current-1+queue.length)%queue.length)};
+$('next').onclick=()=>{if(currentKind==='local'&&local.length)playLocal((current+1)%local.length);else if(queue.length)playQueue((current+1)%queue.length)};
+audio.onplay=()=>$('play').textContent='Ⅱ';audio.onpause=()=>$('play').textContent='▶';
+audio.ontimeupdate=()=>{$('elapsed').textContent=fmt(audio.currentTime);$('total').textContent=fmt(audio.duration);$('progress').value=audio.duration?audio.currentTime/audio.duration*100:0};
+audio.onended=()=>{if(currentKind==='online'&&queue.length)playQueue((current+1)%queue.length);else if(currentKind==='local'&&local.length)playLocal((current+1)%local.length)};
+$('progress').oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*e.target.value/100};
+$('volume').oninput=e=>audio.volume=Number(e.target.value);$('mute').onclick=()=>audio.muted=!audio.muted;
+</script>
 </body>
 </html>
