@@ -236,14 +236,34 @@ function renderAudiusTracks(items, host) {
 }
 async function searchOnline(term) {
   const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching Audius…</div>';
-  try {
-    const result=await audiusRequest('/tracks/search?query='+encodeURIComponent(term)+'&limit=24');
-    renderAudiusTracks(result.data||[],result.host);
-  } catch(error) {
-    console.error(error);
-    out.className='empty-state';
-    out.textContent='Audius could not be reached. Check your internet connection and try again.';
+  let lastError=null;
+  // Try each public discovery endpoint independently. Some providers respond
+  // intermittently or have different catalogue coverage.
+  for (const host of AUDIUS_HOSTS) {
+    try {
+      const response=await fetch(host+'/tracks/search?query='+encodeURIComponent(term)+'&limit=24&app_name='+encodeURIComponent(AUDIUS_APP_NAME),{headers:{'Accept':'application/json'}});
+      if(!response.ok)throw new Error('Audius returned '+response.status);
+      const json=await response.json();
+      const items=Array.isArray(json.data)?json.data:[];
+      if(items.length){renderAudiusTracks(items,host);return;}
+    } catch(error) { lastError=error; console.warn('Audius search endpoint failed:',host,error); }
   }
+  // If a language-specific query has no matches, show trending tracks instead
+  // of leaving the whole Discover page blank.
+  try {
+    const trending=await audiusRequest('/tracks/trending?limit=24');
+    const items=trending.data||[];
+    if(items.length){
+      renderAudiusTracks(items,trending.host);
+      notify('No exact matches for "'+term+'". Showing trending Audius tracks instead.');
+      return;
+    }
+  } catch(error) { lastError=error; }
+  console.warn('Audius search returned no tracks',lastError);
+  out.className='empty-state';
+  out.textContent=lastError
+    ? 'Audius is temporarily unavailable. Please try again.'
+    : 'No matching tracks in Audius. Try a broader artist or genre search.';
 }
 async function loadAudiusTrending() {
   const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Loading trending music…</div>';
