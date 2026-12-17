@@ -188,26 +188,76 @@ $('createPlaylist').onclick=async()=>{
   await put('playlists',{id:crypto.randomUUID(),name,trackIds:[],createdAt:Date.now()});$('playlistName').value='';await renderPlaylists();notify('Playlist created.');
 };
 
-async function searchOnline(term) {
-  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching catalogue…</div>';
-  try {
-    const url='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&media=music&country=IN&limit=30';
-    const response=await fetch(url);if(!response.ok)throw new Error('Search failed');
-    const data=await response.json(),results=(data.results||[]).filter(x=>x.kind==='song');
-    if(!results.length){out.className='empty-state';out.textContent='No results. Try a singer, film name or different spelling.';return;}
-    out.innerHTML=results.map((t,i)=>`<article class="song-card">
-      <img src="${escapeHtml((t.artworkUrl100||'').replace('100x100','300x300'))}" alt="" loading="lazy">
-      <h3 title="${escapeHtml(t.trackName)}">${escapeHtml(t.trackName)}</h3>
-      <p>${escapeHtml(t.artistName)} · ${escapeHtml(t.collectionName||'Single')}</p>
-      <div class="card-actions">${t.previewUrl?`<button class="listen" data-preview="${i}">▶ 30s preview</button>`:'<button disabled>No preview</button>'}<a href="${escapeHtml(t.trackViewUrl||'https://music.apple.com/in/search?term='+encodeURIComponent(t.trackName||''))}" target="_blank" rel="noopener">Official ↗</a></div>
-    </article>`).join('');
-    out.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>{
-      const t=results[Number(b.dataset.preview)];if(audio.dataset.objectUrl)URL.revokeObjectURL(audio.dataset.objectUrl);
-      audio.dataset.objectUrl='';audio.src=t.previewUrl;audio.play().catch(()=>notify('Preview could not start.'));
-      currentId=null;setNow(t.trackName,t.artistName);
-    });
-  } catch(error){out.className='empty-state';out.textContent='Could not reach the catalogue. Check your internet connection.';console.error(error);}
+const AUDIUS_HOSTS = ['https://api.audius.co/v1', 'https://discoveryprovider.audius.co/v1'];
+const AUDIUS_APP_NAME = 'KYMelox';
+let lastAudiusResults = [];
+
+async function audiusRequest(path) {
+  let lastError;
+  for (const host of AUDIUS_HOSTS) {
+    try {
+      const response = await fetch(host + path, {headers:{'Accept':'application/json'}});
+      if (!response.ok) throw new Error(`Audius returned ${response.status}`);
+      const json = await response.json();
+      if (json && json.data !== undefined) return {data:json.data, host};
+      throw new Error('Unexpected Audius response');
+    } catch (error) { lastError=error; }
+  }
+  throw lastError || new Error('Audius unavailable');
 }
+function audiusImage(track) {
+  const art=track.artwork;
+  if(typeof art==='string') return art;
+  return art?.['480x480'] || art?.['150x150'] || art?.['1000x1000'] || '';
+}
+function audiusStreamUrl(track, host) {
+  return `${host}/tracks/${encodeURIComponent(track.id)}/stream?app_name=${encodeURIComponent(AUDIUS_APP_NAME)}`;
+}
+function renderAudiusTracks(items, host) {
+  const out=$('onlineResults'); out.className='song-grid';
+  lastAudiusResults=items;
+  if(!items.length){out.className='empty-state';out.textContent='No Audius tracks found. Try another search.';return;}
+  out.innerHTML=items.map((t,i)=>{
+    const title=t.title||'Untitled track', artist=t.user?.name||t.artist||'Audius artist';
+    const image=audiusImage(t);
+    return `<article class="song-card">
+      ${image?`<img src="${escapeHtml(image)}" alt="" loading="lazy">`:'<div class="track-cover" style="width:100%;aspect-ratio:1;font-size:50px">♫</div>'}
+      <h3 title="${escapeHtml(title)}">${escapeHtml(title)}</h3>
+      <p>${escapeHtml(artist)} · ${escapeHtml(t.genre||'Independent')}</p>
+      <div class="card-actions"><button class="listen" data-audius-play="${i}">▶ Play full track</button><a href="https://audius.co/${encodeURIComponent(t.user?.handle||'')}/${encodeURIComponent(t.permalink||'')}" target="_blank" rel="noopener">Artist ↗</a></div>
+    </article>`;
+  }).join('');
+  out.querySelectorAll('[data-audius-play]').forEach(b=>b.onclick=()=>{
+    const t=lastAudiusResults[Number(b.dataset.audiusPlay)];
+    if(audio.dataset.objectUrl){URL.revokeObjectURL(audio.dataset.objectUrl);audio.dataset.objectUrl='';}
+    audio.src=audiusStreamUrl(t,host);audio.dataset.trackId='';currentId=null;
+    audio.play().then(()=>setNow(t.title||'Audius track',t.user?.name||'Audius artist')).catch(()=>notify('This track could not be streamed. Try another track.'));
+  });
+}
+async function searchOnline(term) {
+  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching Audius…</div>';
+  try {
+    const result=await audiusRequest('/tracks/search?query='+encodeURIComponent(term)+'&limit=24');
+    renderAudiusTracks(result.data||[],result.host);
+  } catch(error) {
+    console.error(error);
+    out.className='empty-state';
+    out.textContent='Audius could not be reached. Check your internet connection and try again.';
+  }
+}
+async function loadAudiusTrending() {
+  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Loading trending music…</div>';
+  try {
+    const result=await audiusRequest('/tracks/trending?limit=24');
+    renderAudiusTracks(result.data||[],result.host);
+  } catch(error) {
+    console.error(error);
+    out.className='empty-state';out.textContent='Could not load Audius trending tracks. Try searching for an artist or song.';
+  }
+}
+$('audiusTrending')?.addEventListener('click',loadAudiusTrending);
+loadAudiusTrending();
+
 let searchTimer;
 $('globalSearch').addEventListener('input',e=>{
   const q=e.target.value.trim();clearTimeout(searchTimer);

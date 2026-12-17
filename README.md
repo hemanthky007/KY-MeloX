@@ -10,7 +10,7 @@ A browser-based personal music player.
 - Create playlists and add local tracks
 - Previous / next / play / pause / seek / volume
 - 5-band Web Audio equalizer with presets
-- Apple iTunes Search API for online discovery and available short previews
+- Audius API online search, trending discovery and full-track streaming where tracks are available
 
 ## Deploy on GitHub Pages
 Upload/replace these files in the repository root:
@@ -24,6 +24,6 @@ Commit to `main`. GitHub Pages will redeploy automatically.
 ## Important
 - Local audio files are stored in this browser on this device; they are not uploaded to GitHub or a server.
 - Clearing browser website data may erase the local library. Keep original audio files backed up.
-- Online catalogue results are discovery links and previews only when provided. Full-track access depends on the rights holder and official service.
+- Audius provides full-track streams for tracks made available by creators. Its catalogue is primarily independent music and does not include the complete commercial Indian film-song catalogue.
 - Do not put private API keys in front-end JavaScript.
 - PWA manifest is included; service-worker/offline-shell support will be added in a later version.
