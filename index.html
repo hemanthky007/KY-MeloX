@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10101a">
+  <title>KY Melox — Your Music. Your World.</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">♫</span><span>KY <b>Melox</b></span></div>
+      <p class="eyebrow">YOUR MUSIC. YOUR WORLD.</p>
+      <nav>
+        <button class="nav-link active" data-view="home">⌂ <span>Home</span></button>
+        <button class="nav-link" data-view="search">⌕ <span>Search</span></button>
+        <button class="nav-link" data-view="library">▤ <span>Your Library</span></button>
+        <button class="nav-link" data-view="equalizer">≋ <span>Equalizer</span></button>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Your own collection</strong>
+        <p>Add audio files from your device to play them here. This starter does not copy or fetch copyrighted music.</p>
+        <label class="upload-button">＋ Add music files<input id="fileInput" type="file" accept="audio/*" multiple hidden></label>
+      </div>
+      <div class="sidebar-foot">Personal music player · Prototype 0.1</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">♫ KY Melox</div>
+        <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search your songs, artists or albums…"></div>
+        <span class="local-pill">● Local player</span>
+      </header>
+
+      <section id="homeView" class="view">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">WELCOME TO YOUR MUSIC SPACE</p>
+            <h1>Every language.<br><em>Every generation.</em></h1>
+            <p class="hero-copy">One personal library for Kannada, Telugu, Tamil and Hindi music.</p>
+            <button class="primary-button" id="heroAdd">＋ Add your songs</button>
+          </div>
+          <div class="hero-orb"><span>♫</span><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="section-head"><div><p class="eyebrow">BROWSE YOUR COLLECTION</p><h2>Choose a language</h2></div></div>
+        <div class="language-grid">
+          <button class="language-card kannada" data-language="Kannada"><span>ಕ</span><b>Kannada</b><small>Sandalwood & classics</small></button>
+          <button class="language-card telugu" data-language="Telugu"><span>తె</span><b>Telugu</b><small>Melodies & mass hits</small></button>
+          <button class="language-card tamil" data-language="Tamil"><span>த</span><b>Tamil</b><small>Kollywood & evergreen</small></button>
+          <button class="language-card hindi" data-language="Hindi"><span>हि</span><b>Hindi</b><small>Bollywood & retro</small></button>
+        </div>
+
+        <div class="section-head"><div><p class="eyebrow">ON THIS DEVICE</p><h2>Your songs</h2></div><button class="text-button" data-view="library">View library →</button></div>
+        <div id="homeTracks" class="track-list empty-state"><div class="empty-icon">♫</div><b>Your music collection starts here</b><p>Add audio files from your device to see them in your library.</p></div>
+      </section>
+
+      <section id="searchView" class="view hidden">
+        <p class="eyebrow">FIND SOMETHING TO PLAY</p><h1>Search</h1>
+        <p class="muted">Searches the music files you've added to this browser. Online catalogue integrations can be added later using authorized sources.</p>
+        <div id="searchResults" class="track-list empty-state">Add music files, then search by title or filename.</div>
+      </section>
+
+      <section id="libraryView" class="view hidden">
+        <p class="eyebrow">YOUR PERSONAL COLLECTION</p><h1>Your Library</h1>
+        <div class="filter-row">
+          <button class="filter-chip selected" data-filter="All">All</button>
+          <button class="filter-chip" data-filter="Kannada">Kannada</button>
+          <button class="filter-chip" data-filter="Telugu">Telugu</button>
+          <button class="filter-chip" data-filter="Tamil">Tamil</button>
+          <button class="filter-chip" data-filter="Hindi">Hindi</button>
+          <button class="filter-chip" data-filter="Other">Other</button>
+        </div>
+        <div id="libraryTracks" class="track-list empty-state">No songs added yet. Select “Add music files” to begin.</div>
+      </section>
+
+      <section id="equalizerView" class="view hidden">
+        <p class="eyebrow">SHAPE YOUR SOUND</p><h1>Equalizer</h1>
+        <p class="muted">A browser-based 5-band equalizer for local audio playback. Browser and device support varies.</p>
+        <div class="eq-panel">
+          <div class="eq-top"><b>Custom sound</b><button id="eqReset" class="text-button">Reset</button></div>
+          <div class="eq-sliders" id="eqSliders"></div>
+          <div class="eq-presets"><button data-preset="flat">Flat</button><button data-preset="bass">Bass boost</button><button data-preset="vocal">Vocal</button><button data-preset="treble">Treble</button></div>
+        </div>
+        <p class="small-note">This starter equalizer processes audio played inside KY Melox. It cannot boost audio from other apps or override your device's system volume limits.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="player">
+    <div class="now-playing"><div class="cover" id="nowCover">♫</div><div class="now-meta"><b id="nowTitle">Nothing playing</b><span id="nowArtist">Add a song to get started</span></div></div>
+    <div class="player-center">
+      <div class="controls"><button id="prevBtn" title="Previous">|◀</button><button id="playBtn" class="play-button" title="Play">▶</button><button id="nextBtn" title="Next">▶|</button></div>
+      <div class="timeline"><span id="currentTime">0:00</span><input id="seekBar" type="range" min="0" max="100" value="0"><span id="duration">0:00</span></div>
+    </div>
+    <div class="player-extra"><button id="volumeIcon" title="Mute or unmute">◖))</button><input id="volumeBar" type="range" min="0" max="1" step="0.01" value="0.8"></div>
+    <audio id="audio" crossorigin="anonymous"></audio>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
