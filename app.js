@@ -110,8 +110,8 @@ function setNow(name,artist) {$('nowTitle').textContent=name||'Unknown';$('nowAr
 function playLocal(id) {
   const t=tracks.find(x=>x.id===id); if(!t)return;
   if(audio.dataset.trackId) URL.revokeObjectURL(audio.dataset.objectUrl||'');
-  const url=URL.createObjectURL(t.blob); audio.src=url; audio.dataset.trackId=id; audio.dataset.objectUrl=url;
-  currentId=id; queue=tracks.map(x=>x.id); audio.play().then(setupEQ).catch(()=>notify('Press play to start audio.'));
+  const url=URL.createObjectURL(t.blob); audio.src=url; audio.dataset.trackId=id; audio.dataset.objectUrl=url; audio.dataset.externalStream='false';
+  currentId=id; queue=tracks.map(x=>x.id); audio.play().catch(()=>notify('Press play to start audio.'));
   setNow(t.name,t.artist);
 }
 function playByQueue(direction) {
@@ -125,7 +125,7 @@ $('playBtn').onclick=()=>{
 };
 $('prevBtn').onclick=()=>playByQueue(-1);
 $('nextBtn').onclick=()=>playByQueue(1);
-audio.addEventListener('play',()=>{$('playBtn').textContent='Ⅱ';setupEQ();});
+audio.addEventListener('play',()=>{$('playBtn').textContent='Ⅱ';});
 audio.addEventListener('pause',()=>{$('playBtn').textContent='▶';});
 audio.addEventListener('ended',()=>playByQueue(1));
 audio.addEventListener('timeupdate',()=>{
@@ -134,6 +134,7 @@ audio.addEventListener('timeupdate',()=>{
   $('seekBar').value=audio.duration?audio.currentTime/audio.duration*100:0;
 });
 audio.addEventListener('loadedmetadata',()=>$('duration').textContent=formatTime(audio.duration));
+audio.addEventListener('error',()=>{if(audio.currentSrc)notify('Audio stream failed to load. Try another track or check your connection.');});
 $('seekBar').oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*Number(e.target.value)/100;};
 $('volumeBar').oninput=e=>audio.volume=Number(e.target.value);
 $('muteBtn').onclick=()=>{audio.muted=!audio.muted;$('muteBtn').textContent=audio.muted?'×':'◖))';};
@@ -230,40 +231,65 @@ function renderAudiusTracks(items, host) {
   out.querySelectorAll('[data-audius-play]').forEach(b=>b.onclick=()=>{
     const t=lastAudiusResults[Number(b.dataset.audiusPlay)];
     if(audio.dataset.objectUrl){URL.revokeObjectURL(audio.dataset.objectUrl);audio.dataset.objectUrl='';}
-    audio.src=audiusStreamUrl(t,host);audio.dataset.trackId='';currentId=null;
+    audio.src=audiusStreamUrl(t,host);audio.dataset.trackId='';audio.dataset.externalStream='true';currentId=null;
     audio.play().then(()=>setNow(t.title||'Audius track',t.user?.name||'Audius artist')).catch(()=>notify('This track could not be streamed. Try another track.'));
   });
 }
-async function searchOnline(term) {
-  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching Audius…</div>';
-  let lastError=null;
-  // Try each public discovery endpoint independently. Some providers respond
-  // intermittently or have different catalogue coverage.
-  for (const host of AUDIUS_HOSTS) {
-    try {
-      const response=await fetch(host+'/tracks/search?query='+encodeURIComponent(term)+'&limit=24&app_name='+encodeURIComponent(AUDIUS_APP_NAME),{headers:{'Accept':'application/json'}});
-      if(!response.ok)throw new Error('Audius returned '+response.status);
-      const json=await response.json();
-      const items=Array.isArray(json.data)?json.data:[];
-      if(items.length){renderAudiusTracks(items,host);return;}
-    } catch(error) { lastError=error; console.warn('Audius search endpoint failed:',host,error); }
+function buildAudiusQueries(term) {
+  const q=term.trim();
+  const lower=q.toLowerCase();
+  const variants=[q];
+  const languageMap={
+    'kannada':['Kannada songs','Kannada music','Sandalwood'],
+    'telugu':['Telugu songs','Telugu music','Tollywood'],
+    'tamil':['Tamil songs','Tamil music','Kollywood'],
+    'hindi':['Hindi songs','Bollywood','Indian music']
+  };
+  for(const [key,terms] of Object.entries(languageMap)){
+    if(lower.includes(key)) variants.push(...terms);
   }
-  // If a language-specific query has no matches, show trending tracks instead
-  // of leaving the whole Discover page blank.
-  try {
+  if(/\b(latest|new|trending)\b/i.test(q)) variants.push(q.replace(/\b(latest|new|trending)\b/ig,'').trim());
+  return [...new Set(variants.filter(Boolean))].slice(0,5);
+}
+async function searchOnline(term) {
+  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching Audius for '+escapeHtml(term)+'…</div>';
+  const queries=buildAudiusQueries(term);
+  const merged=new Map();
+  let workingHost=null, lastError=null;
+  for(const query of queries){
+    let foundForQuery=false;
+    for(const host of AUDIUS_HOSTS){
+      try{
+        const response=await fetch(host+'/tracks/search?query='+encodeURIComponent(query)+'&limit=18&app_name='+encodeURIComponent(AUDIUS_APP_NAME),{headers:{'Accept':'application/json'}});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const json=await response.json();
+        const items=Array.isArray(json.data)?json.data:[];
+        if(items.length){
+          workingHost=host;foundForQuery=true;
+          items.forEach(t=>{if(t.id&&!merged.has(String(t.id)))merged.set(String(t.id),t);});
+          break;
+        }
+      }catch(error){lastError=error;console.warn('Audius search failed',host,query,error);}
+    }
+    if(merged.size>=30)break;
+  }
+  const results=[...merged.values()];
+  if(results.length){
+    renderAudiusTracks(results.slice(0,30),workingHost);
+    return;
+  }
+  // A failed exact/language search should not leave the Discover page empty.
+  try{
     const trending=await audiusRequest('/tracks/trending?limit=24');
-    const items=trending.data||[];
-    if(items.length){
-      renderAudiusTracks(items,trending.host);
-      notify('No exact matches for "'+term+'". Showing trending Audius tracks instead.');
+    if((trending.data||[]).length){
+      renderAudiusTracks(trending.data,trending.host);
+      notify('No exact matches for '+term+'. Showing trending independent music.');
       return;
     }
-  } catch(error) { lastError=error; }
+  }catch(error){lastError=error;}
   console.warn('Audius search returned no tracks',lastError);
   out.className='empty-state';
-  out.textContent=lastError
-    ? 'Audius is temporarily unavailable. Please try again.'
-    : 'No matching tracks in Audius. Try a broader artist or genre search.';
+  out.textContent=lastError?'Audius is temporarily unavailable. Try again.':'No matching tracks found. Try the artist name or a broader genre.';
 }
 async function loadAudiusTrending() {
   const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Loading trending music…</div>';
