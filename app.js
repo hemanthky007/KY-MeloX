@@ -214,84 +214,139 @@ function audiusImage(track) {
 function audiusStreamUrl(track, host) {
   return `${host}/tracks/${encodeURIComponent(track.id)}/stream?app_name=${encodeURIComponent(AUDIUS_APP_NAME)}`;
 }
-function renderAudiusTracks(items, host) {
-  const out=$('onlineResults'); out.className='song-grid';
-  lastAudiusResults=items;
-  if(!items.length){out.className='empty-state';out.textContent='No Audius tracks found. Try another search.';return;}
-  out.innerHTML=items.map((t,i)=>{
+let audiusSearchState={term:'',queries:[],page:0,host:null,seen:new Set(),loading:false};
+const INDIAN_ARTIST_ALIASES={
+  'kannada':['Vijay Prakash','Sonu Nigam Kannada','Sanjith Hegde','Vasuki Vaibhav','Raghu Dixit','Arjun Janya','Charan Raj','Ajaneesh Loknath'],
+  'telugu':['Sid Sriram Telugu','Anurag Kulkarni','Shreya Ghoshal Telugu','SPB Telugu','Anirudh Telugu','Devi Sri Prasad'],
+  'tamil':['Anirudh Ravichander','Sid Sriram Tamil','A R Rahman Tamil','Yuvan Shankar Raja','D Imman','Shreya Ghoshal Tamil'],
+  'hindi':['Arijit Singh','Sonu Nigam','Shreya Ghoshal','KK singer','Mohit Chauhan','Pritam']
+};
+function audiusTrackText(t){
+  return [t.title,t.user?.name,t.genre,t.mood,t.tags,t.description].flat().filter(Boolean).join(' ').toLowerCase();
+}
+function rankAudiusResults(items,term){
+  const words=term.toLowerCase().split(/[\s,.-]+/).filter(w=>w.length>2);
+  return items.map((t,index)=>{
+    const text=audiusTrackText(t);
+    let score=0;
+    words.forEach(w=>{if(text.includes(w))score+=3;});
+    if(/kannada|sandalwood/.test(text))score+=2;
+    if(/telugu|tollywood/.test(text))score+=2;
+    if(/tamil|kollywood/.test(text))score+=2;
+    if(/hindi|bollywood|india|indian/.test(text))score+=1;
+    return {t,index,score};
+  }).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.t);
+}
+function renderAudiusTracks(items, host, append=false) {
+  const out=$('onlineResults');
+  if(!append){out.className='song-grid';out.innerHTML='';lastAudiusResults=[];}
+  const startIndex=lastAudiusResults.length;
+  const fresh=items.filter(t=>t.id&&!audiusSearchState.seen.has(String(t.id)));
+  fresh.forEach(t=>audiusSearchState.seen.add(String(t.id)));
+  lastAudiusResults.push(...fresh);
+  if(!lastAudiusResults.length){
+    out.className='empty-state';
+    out.textContent='No matching tracks found in Audius. Try the exact singer name, song title, or a broader search.';
+    return;
+  }
+  const cards=fresh.map((t,i)=>{
+    const resultIndex=startIndex+i;
     const title=t.title||'Untitled track', artist=t.user?.name||t.artist||'Audius artist';
-    const image=audiusImage(t);
+    const image=audiusImage(t), duration=formatTime(Number(t.duration)||0);
+    const artistUrl=t.user?.handle&&t.permalink?`https://audius.co/${encodeURIComponent(t.user.handle)}/${encodeURIComponent(t.permalink)}`:'https://audius.co';
     return `<article class="song-card">
       ${image?`<img src="${escapeHtml(image)}" alt="" loading="lazy">`:'<div class="track-cover" style="width:100%;aspect-ratio:1;font-size:50px">♫</div>'}
       <h3 title="${escapeHtml(title)}">${escapeHtml(title)}</h3>
-      <p>${escapeHtml(artist)} · ${escapeHtml(t.genre||'Independent')}</p>
-      <div class="card-actions"><button class="listen" data-audius-play="${i}">▶ Play full track</button><a href="https://audius.co/${encodeURIComponent(t.user?.handle||'')}/${encodeURIComponent(t.permalink||'')}" target="_blank" rel="noopener">Artist ↗</a></div>
+      <p>${escapeHtml(artist)} · ${escapeHtml(t.genre||'Independent')} · ${duration}</p>
+      <div class="card-actions"><button class="listen" data-audius-play="${resultIndex}">▶ Play full track</button><a href="${artistUrl}" target="_blank" rel="noopener">Artist ↗</a></div>
     </article>`;
   }).join('');
-  out.querySelectorAll('[data-audius-play]').forEach(b=>b.onclick=()=>{
-    const t=lastAudiusResults[Number(b.dataset.audiusPlay)];
-    if(audio.dataset.objectUrl){URL.revokeObjectURL(audio.dataset.objectUrl);audio.dataset.objectUrl='';}
-    audio.src=audiusStreamUrl(t,host);audio.dataset.trackId='';audio.dataset.externalStream='true';currentId=null;
-    audio.play().then(()=>setNow(t.title||'Audius track',t.user?.name||'Audius artist')).catch(()=>notify('This track could not be streamed. Try another track.'));
+  out.insertAdjacentHTML('beforeend',cards);
+  out.querySelectorAll('[data-audius-play]').forEach(b=>{
+    if(b.dataset.bound)return;b.dataset.bound='1';
+    b.onclick=()=>{
+      const t=lastAudiusResults[Number(b.dataset.audiusPlay)];if(!t)return;
+      if(audio.dataset.objectUrl){URL.revokeObjectURL(audio.dataset.objectUrl);audio.dataset.objectUrl='';}
+      audio.pause();audio.removeAttribute('src');audio.load();audio.muted=false;
+      audio.volume=Math.max(Number($('volumeBar')?.value??0.8),0.01);
+      audio.dataset.trackId='';audio.dataset.externalStream='true';currentId=null;
+      resolveAudiusStream(t,host).then(streamUrl=>{audio.src=streamUrl;audio.load();return audio.play();})
+        .then(()=>setNow(t.title||'Audius track',t.user?.name||'Audius artist'))
+        .catch(error=>{console.error('Audius playback error:',error);notify('This track could not play. Try another track.');});
+    };
   });
-}
-function buildAudiusQueries(term) {
-  const q=term.trim();
-  const lower=q.toLowerCase();
-  const variants=[q];
-  const languageMap={
-    'kannada':['Kannada songs','Kannada music','Sandalwood'],
-    'telugu':['Telugu songs','Telugu music','Tollywood'],
-    'tamil':['Tamil songs','Tamil music','Kollywood'],
-    'hindi':['Hindi songs','Bollywood','Indian music']
-  };
-  for(const [key,terms] of Object.entries(languageMap)){
-    if(lower.includes(key)) variants.push(...terms);
+  let more=$('audiusLoadMore');
+  if(!more){
+    more=document.createElement('button');more.id='audiusLoadMore';more.className='primary-button';
+    more.textContent='Load more tracks';more.style.cssText='display:block;margin:18px auto;padding:12px 22px;';
+    out.insertAdjacentElement('afterend',more);more.onclick=()=>loadMoreAudius();
   }
-  if(/\b(latest|new|trending)\b/i.test(q)) variants.push(q.replace(/\b(latest|new|trending)\b/ig,'').trim());
-  return [...new Set(variants.filter(Boolean))].slice(0,5);
+  more.hidden=fresh.length===0;
 }
-async function searchOnline(term) {
-  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching Audius for '+escapeHtml(term)+'…</div>';
-  const queries=buildAudiusQueries(term);
-  const merged=new Map();
-  let workingHost=null, lastError=null;
+function buildAudiusQueries(term){
+  const q=term.trim(),lower=q.toLowerCase(),variants=[q];
+  const detected=['kannada','telugu','tamil','hindi'].find(k=>lower.includes(k));
+  if(detected){
+    const labels={
+      kannada:['Kannada songs','Kannada music','Sandalwood songs','Kannada soundtrack','Kannada independent music'],
+      telugu:['Telugu songs','Telugu music','Tollywood songs','Telugu soundtrack'],
+      tamil:['Tamil songs','Tamil music','Kollywood songs','Tamil soundtrack'],
+      hindi:['Hindi songs','Hindi music','Bollywood songs','Hindi soundtrack']
+    };
+    const aliases={
+      kannada:['Vijay Prakash','Sonu Nigam Kannada','Sanjith Hegde','Vasuki Vaibhav','Raghu Dixit','Arjun Janya','Charan Raj','Ajaneesh Loknath'],
+      telugu:['Sid Sriram Telugu','Anurag Kulkarni','Shreya Ghoshal Telugu','SPB Telugu','Anirudh Telugu','Devi Sri Prasad'],
+      tamil:['Anirudh Ravichander','Sid Sriram Tamil','A R Rahman Tamil','Yuvan Shankar Raja','D Imman','Shreya Ghoshal Tamil'],
+      hindi:['Arijit Singh','Sonu Nigam','Shreya Ghoshal','KK singer','Mohit Chauhan','Pritam']
+    };
+    variants.push(...labels[detected],...aliases[detected]);
+  }
+  const cleaned=q.replace(/\b(latest|new|trending|hits|songs|song|music)\b/ig,' ').replace(/\s+/g,' ').trim();
+  if(cleaned&&cleaned.toLowerCase()!==q.toLowerCase())variants.push(cleaned);
+  if(/\b(indian|india)\b/i.test(q))variants.push('Indian independent music','Indian pop');
+  return [...new Set(variants.filter(Boolean))].slice(0,12);
+}
+async function runAudiusSearchBatch(queries,offset=0){
+  const collected=new Map();let lastHost=null,lastError=null;
   for(const query of queries){
-    let foundForQuery=false;
     for(const host of AUDIUS_HOSTS){
       try{
-        const response=await fetch(host+'/tracks/search?query='+encodeURIComponent(query)+'&limit=18&app_name='+encodeURIComponent(AUDIUS_APP_NAME),{headers:{'Accept':'application/json'}});
+        const url=host+'/tracks/search?query='+encodeURIComponent(query)+'&limit=20&offset='+offset+'&app_name='+encodeURIComponent(AUDIUS_APP_NAME);
+        const response=await fetch(url,{headers:{'Accept':'application/json'}});
         if(!response.ok)throw new Error('HTTP '+response.status);
-        const json=await response.json();
-        const items=Array.isArray(json.data)?json.data:[];
-        if(items.length){
-          workingHost=host;foundForQuery=true;
-          items.forEach(t=>{if(t.id&&!merged.has(String(t.id)))merged.set(String(t.id),t);});
-          break;
-        }
-      }catch(error){lastError=error;console.warn('Audius search failed',host,query,error);}
+        const json=await response.json(),items=Array.isArray(json.data)?json.data:[];
+        if(items.length){lastHost=host;items.forEach(t=>{if(t.id)collected.set(String(t.id),t);});break;}
+      }catch(error){lastError=error;console.warn('Audius provider/query failed:',host,query,error);}
     }
-    if(merged.size>=30)break;
+    if(collected.size>=60)break;
   }
-  const results=[...merged.values()];
-  if(results.length){
-    renderAudiusTracks(results.slice(0,30),workingHost);
-    return;
+  return {items:[...collected.values()],host:lastHost,error:lastError};
+}
+async function searchOnline(term){
+  const out=$('onlineResults'),oldMore=$('audiusLoadMore');if(oldMore)oldMore.remove();
+  out.className='song-grid';out.innerHTML='<div class="empty-state">Searching across Audius for '+escapeHtml(term)+'…</div>';
+  audiusSearchState={term,queries:buildAudiusQueries(term),page:0,host:null,seen:new Set(),loading:false};lastAudiusResults=[];
+  const result=await runAudiusSearchBatch(audiusSearchState.queries,0);
+  if(result.items.length){
+    audiusSearchState.host=result.host;
+    renderAudiusTracks(rankAudiusResults(result.items,term).slice(0,40),result.host);return;
   }
-  // A failed exact/language search should not leave the Discover page empty.
-  try{
-    const trending=await audiusRequest('/tracks/trending?limit=24');
-    if((trending.data||[]).length){
-      renderAudiusTracks(trending.data,trending.host);
-      notify('No exact matches for '+term+'. Showing trending independent music.');
-      return;
-    }
-  }catch(error){lastError=error;}
-  console.warn('Audius search returned no tracks',lastError);
   out.className='empty-state';
-  out.textContent=lastError?'Audius is temporarily unavailable. Try again.':'No matching tracks found. Try the artist name or a broader genre.';
+  out.textContent=result.error?'Audius search is temporarily unavailable. Try again.':'No close matches in Audius. This catalogue does not contain most commercial Indian film releases.';
+}
+async function loadMoreAudius(){
+  if(audiusSearchState.loading||!audiusSearchState.queries.length)return;
+  audiusSearchState.loading=true;const button=$('audiusLoadMore');
+  if(button){button.disabled=true;button.textContent='Loading…';}
+  const result=await runAudiusSearchBatch(audiusSearchState.queries.slice(0,4),(audiusSearchState.page+1)*20);
+  if(result.items.length){audiusSearchState.page++;audiusSearchState.host=result.host;renderAudiusTracks(rankAudiusResults(result.items,audiusSearchState.term),result.host,true);}
+  else if(button){button.textContent='No more tracks';button.disabled=true;}
+  audiusSearchState.loading=false;
+  const current=$('audiusLoadMore');if(current&&current.textContent==='Loading…'){current.disabled=false;current.textContent='Load more tracks';}
 }
 async function loadAudiusTrending() {
+  const oldMore=$('audiusLoadMore');if(oldMore)oldMore.remove();
+  audiusSearchState={term:'Trending',queries:[],page:0,host:null,seen:new Set(),loading:false};lastAudiusResults=[];
   const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Loading trending music…</div>';
   try {
     const result=await audiusRequest('/tracks/trending?limit=24');
@@ -311,7 +366,7 @@ $('globalSearch').addEventListener('input',e=>{
   showView('discover');searchTimer=setTimeout(()=>searchOnline(q),400);
 });
 document.querySelectorAll('[data-query]').forEach(b=>b.onclick=()=>{showView('discover');$('globalSearch').value=b.dataset.query;searchOnline(b.dataset.query);});
-document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{const q=b.dataset.language+' Indian film songs';showView('discover');$('globalSearch').value=q;searchOnline(q);});
+document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{const q=b.dataset.language+' songs';showView('discover');$('globalSearch').value=q;searchOnline(q);});
 
 (async()=>{
   try{db=await openDB();await refreshLibrary();}
