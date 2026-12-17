@@ -1,0 +1,9 @@
+{
+  "name": "KY Melox",
+  "short_name": "KY Melox",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10101a",
+  "theme_color": "#10101a",
+  "description": "Your personal music space"
+}

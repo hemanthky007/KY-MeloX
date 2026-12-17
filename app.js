@@ -1,118 +1,224 @@
-const audio = document.getElementById('audio');
-const fileInput = document.getElementById('fileInput');
-const tracks = [];
-let currentIndex = -1;
-let activeFilter = 'All';
-let audioContext, sourceNode, filters = [];
-
+(() => {
+'use strict';
 const $ = id => document.getElementById(id);
-const fmt = s => { if (!Number.isFinite(s)) return '0:00'; return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; };
+const audio = $('audio');
+const DB_NAME = 'kymelox-library';
+const DB_VERSION = 1;
+let db, tracks = [], playlists = [], queue = [], currentId = null;
+let audioContext = null, sourceNode = null, eqFilters = [];
+let toastTimer;
 
-function showView(view) {
-  document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
-  $(`${view}View`).classList.remove('hidden');
-  document.querySelectorAll('.nav-link').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+function notify(message) {
+  const el = $('toast'); el.textContent = message; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
-document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-
-function addFiles(fileList) {
-  [...fileList].filter(f => f.type.startsWith('audio/')).forEach(file => {
-    const url = URL.createObjectURL(file);
-    tracks.push({file, url, title: file.name.replace(/\.[^.]+$/, ''), artist: 'Local audio file', language: 'Other'});
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds)) return '0:00';
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`;
+}
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains('tracks')) database.createObjectStore('tracks', {keyPath:'id'});
+      if (!database.objectStoreNames.contains('playlists')) database.createObjectStore('playlists', {keyPath:'id'});
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
   });
-  renderAll();
-  if (tracks.length && currentIndex === -1) playTrack(0);
 }
-fileInput.addEventListener('change', e => { addFiles(e.target.files); e.target.value=''; });
-$('heroAdd').addEventListener('click', () => fileInput.click());
+function store(name, mode='readonly') { return db.transaction(name, mode).objectStore(name); }
+function getAll(name) {
+  return new Promise((resolve,reject) => {
+    const r = store(name).getAll(); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error);
+  });
+}
+function put(name, value) {
+  return new Promise((resolve,reject) => {
+    const tx=db.transaction(name,'readwrite'); tx.objectStore(name).put(value);
+    tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error);
+  });
+}
+function remove(name, key) {
+  return new Promise((resolve,reject) => {
+    const tx=db.transaction(name,'readwrite'); tx.objectStore(name).delete(key);
+    tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error);
+  });
+}
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
+  $(name+'View').classList.remove('hidden');
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
+$('addMusicButton').onclick=()=>$('fileInput').click();
+$('heroAdd').onclick=()=>$('fileInput').click();
+$('libraryAdd').onclick=()=>$('fileInput').click();
 
-function trackMarkup(t, i) {
-  return `<div class="track"><div class="track-cover">♫</div><div class="track-info"><b title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</b><span>${escapeHtml(t.artist)} · ${escapeHtml(t.language)}</span></div><button data-play="${i}" title="Play">▶</button><button data-fav="${i}" title="Favourite">♡</button></div>`;
-}
-function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function bindTrackButtons(root) {
-  root.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => playTrack(Number(b.dataset.play))));
-  root.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', () => { b.textContent = b.textContent === '♥' ? '♡' : '♥'; b.style.color = '#c5a8ff'; }));
-}
-function renderAll() {
-  const home = $('homeTracks'), lib = $('libraryTracks');
-  if (!tracks.length) {
-    home.className = 'track-list empty-state'; home.innerHTML = '<div class="empty-icon">♫</div><b>Your music collection starts here</b><p>Add audio files from your device to see them in your library.</p>';
-    lib.className = 'track-list empty-state'; lib.textContent = 'No songs added yet. Select “Add music files” to begin.';
-  } else {
-    home.className = 'track-list'; home.innerHTML = tracks.slice(-5).map((t) => trackMarkup(t, tracks.indexOf(t))).join('');
-    const shown = tracks.map((t,i)=>({t,i})).filter(x => activeFilter === 'All' || x.t.language === activeFilter);
-    lib.className = 'track-list'; lib.innerHTML = shown.length ? shown.map(x=>trackMarkup(x.t,x.i)).join('') : '<div class="empty-state">No songs in this filter yet.</div>';
-    bindTrackButtons(home); bindTrackButtons(lib);
+async function addFiles(files) {
+  const valid=[...files].filter(f=>f.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(f.name));
+  if(!valid.length){notify('Please choose audio files.');return;}
+  for(const file of valid) {
+    const record={id:crypto.randomUUID(),name:file.name.replace(/\.[^.]+$/,''),artist:'Local audio',language:'Other',type:file.type||'audio/mpeg',blob:file,addedAt:Date.now(),favorite:false};
+    await put('tracks',record);
   }
+  await refreshLibrary(); notify(`${valid.length} song(s) saved on this device.`);
+  if(!currentId && tracks.length) playLocal(tracks[0].id);
 }
-function playTrack(index) {
-  if (!tracks[index]) return;
-  currentIndex = index; audio.src = tracks[index].url; audio.play().catch(()=>{});
-  $('nowTitle').textContent = tracks[index].title; $('nowArtist').textContent = tracks[index].artist;
-  $('nowCover').textContent = '♫'; $('playBtn').textContent = 'Ⅱ';
+$('fileInput').addEventListener('change',async e=>{await addFiles(e.target.files);e.target.value='';});
+
+function trackRow(t) {
+  return `<div class="track">
+    <div class="track-cover">♫</div>
+    <div class="track-info"><b title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</b><span>${escapeHtml(t.artist||'Unknown artist')} · ${escapeHtml(t.language||'Other')}</span></div>
+    <button data-play="${t.id}" title="Play">▶</button>
+    <button data-fav="${t.id}" title="Favourite">${t.favorite?'♥':'♡'}</button>
+  </div>`;
 }
-$('playBtn').addEventListener('click', () => {
-  if (currentIndex < 0) { if (tracks.length) playTrack(0); return; }
-  if (audio.paused) { audio.play(); $('playBtn').textContent='Ⅱ'; }
-  else { audio.pause(); $('playBtn').textContent='▶'; }
-});
-$('prevBtn').addEventListener('click',()=>{if(tracks.length)playTrack((currentIndex-1+tracks.length)%tracks.length)});
-$('nextBtn').addEventListener('click',()=>{if(tracks.length)playTrack((currentIndex+1)%tracks.length)});
-audio.addEventListener('ended',()=>{if(tracks.length)playTrack((currentIndex+1)%tracks.length)});
-audio.addEventListener('timeupdate',()=>{$('currentTime').textContent=fmt(audio.currentTime);$('duration').textContent=fmt(audio.duration);$('seekBar').value=audio.duration?audio.currentTime/audio.duration*100:0});
-audio.addEventListener('loadedmetadata',()=>{$('duration').textContent=fmt(audio.duration)});
-$('seekBar').addEventListener('input',e=>{if(audio.duration)audio.currentTime=audio.duration*Number(e.target.value)/100});
-$('volumeBar').addEventListener('input',e=>audio.volume=Number(e.target.value));
-$('volumeIcon').addEventListener('click',()=>audio.muted=!audio.muted);
-
-document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{
-  activeFilter=b.dataset.language; showView('library');
-  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.toggle('selected',c.dataset.filter===activeFilter));
-  renderAll();
-}));
-document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{
-  activeFilter=b.dataset.filter;
-  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.toggle('selected',c===b));
-  renderAll();
-}));
-$('searchInput').addEventListener('input',e=>{
-  const q=e.target.value.toLowerCase();
-  if(q) showView('search');
-  const matches=tracks.map((t,i)=>({t,i})).filter(x=>(x.t.title+' '+x.t.artist).toLowerCase().includes(q));
-  $('searchResults').className='track-list'+(matches.length?'':' empty-state');
-  $('searchResults').innerHTML=matches.length?matches.map(x=>trackMarkup(x.t,x.i)).join(''):(q?'No matching songs in your local library.':'Add music files, then search by title or filename.');
-  bindTrackButtons($('searchResults'));
-});
-
-// Web Audio equalizer: connect only after the user starts playback and browser permits it.
-function setupEQ() {
-  if (audioContext) return;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  audioContext = new Ctx();
-  sourceNode = audioContext.createMediaElementSource(audio);
-  const freqs=[60,250,1000,4000,12000];
-  let previous=sourceNode;
-  freqs.forEach((freq,i)=>{
-    const f=audioContext.createBiquadFilter();
-    f.type=i===0?'lowshelf':i===4?'highshelf':'peaking'; f.frequency.value=freq; f.Q.value=1;
-    previous.connect(f); previous=f; filters.push(f);
+function bindTrackRows(root) {
+  root.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playLocal(b.dataset.play));
+  root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=async()=>{
+    const t=tracks.find(x=>x.id===b.dataset.fav); if(!t)return;
+    t.favorite=!t.favorite; await put('tracks',t); await refreshLibrary();
   });
-  previous.connect(audioContext.destination);
 }
-audio.addEventListener('play',()=>{try{setupEQ();if(audioContext?.state==='suspended')audioContext.resume()}catch(e){console.warn('Equalizer unavailable',e)}});
+function renderTrackList(element, list, emptyText) {
+  if(!list.length){element.className='track-list empty-state';element.textContent=emptyText;return;}
+  element.className='track-list';element.innerHTML=list.map(trackRow).join('');bindTrackRows(element);
+}
+async function refreshLibrary() {
+  tracks=await getAll('tracks'); tracks.sort((a,b)=>b.addedAt-a.addedAt);
+  const recent=[...tracks].slice(0,5);
+  renderTrackList($('recentTracks'),recent,'Your songs will appear here after you add music.');
+  renderLibrary();
+  await renderPlaylists();
+}
+function renderLibrary() {
+  const q=$('librarySearch').value.trim().toLowerCase(), lang=$('libraryLanguage').value;
+  const list=tracks.filter(t=>(lang==='All'||t.language===lang)&&(`${t.name} ${t.artist}`).toLowerCase().includes(q));
+  renderTrackList($('libraryTracks'),list,'No matching songs. Add music or change your filters.');
+}
+$('librarySearch').addEventListener('input',renderLibrary);
+$('libraryLanguage').addEventListener('change',renderLibrary);
+
+function setNow(name,artist) {$('nowTitle').textContent=name||'Unknown';$('nowArtist').textContent=artist||'Local audio';$('nowCover').textContent='♫';}
+function playLocal(id) {
+  const t=tracks.find(x=>x.id===id); if(!t)return;
+  if(audio.dataset.trackId) URL.revokeObjectURL(audio.dataset.objectUrl||'');
+  const url=URL.createObjectURL(t.blob); audio.src=url; audio.dataset.trackId=id; audio.dataset.objectUrl=url;
+  currentId=id; queue=tracks.map(x=>x.id); audio.play().then(setupEQ).catch(()=>notify('Press play to start audio.'));
+  setNow(t.name,t.artist);
+}
+function playByQueue(direction) {
+  if(!tracks.length)return;
+  const index=tracks.findIndex(t=>t.id===currentId);
+  const next=(index+direction+tracks.length)%tracks.length; playLocal(tracks[next].id);
+}
+$('playBtn').onclick=()=>{
+  if(!audio.src){if(tracks.length)playLocal(tracks[0].id);return;}
+  if(audio.paused)audio.play().catch(()=>{});else audio.pause();
+};
+$('prevBtn').onclick=()=>playByQueue(-1);
+$('nextBtn').onclick=()=>playByQueue(1);
+audio.addEventListener('play',()=>{$('playBtn').textContent='Ⅱ';setupEQ();});
+audio.addEventListener('pause',()=>{$('playBtn').textContent='▶';});
+audio.addEventListener('ended',()=>playByQueue(1));
+audio.addEventListener('timeupdate',()=>{
+  $('currentTime').textContent=formatTime(audio.currentTime);
+  $('duration').textContent=formatTime(audio.duration);
+  $('seekBar').value=audio.duration?audio.currentTime/audio.duration*100:0;
+});
+audio.addEventListener('loadedmetadata',()=>$('duration').textContent=formatTime(audio.duration));
+$('seekBar').oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*Number(e.target.value)/100;};
+$('volumeBar').oninput=e=>audio.volume=Number(e.target.value);
+$('muteBtn').onclick=()=>{audio.muted=!audio.muted;$('muteBtn').textContent=audio.muted?'×':'◖))';};
+
+function setupEQ() {
+  if(audioContext)return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  try{
+    audioContext=new Ctx();sourceNode=audioContext.createMediaElementSource(audio);
+    const frequencies=[60,250,1000,4000,12000];let previous=sourceNode;
+    frequencies.forEach((freq,i)=>{
+      const filter=audioContext.createBiquadFilter();
+      filter.type=i===0?'lowshelf':i===4?'highshelf':'peaking';filter.frequency.value=freq;filter.Q.value=1;
+      previous.connect(filter);previous=filter;eqFilters.push(filter);
+    });
+    previous.connect(audioContext.destination);
+    if(audioContext.state==='suspended')audioContext.resume();
+  }catch(error){console.warn('Equalizer unavailable',error);}
+}
 const bands=[60,250,1000,4000,12000];
 $('eqSliders').innerHTML=bands.map((f,i)=>`<label class="eq-band"><span>${f>=1000?f/1000+'k':f+'Hz'}</span><input type="range" min="-12" max="12" value="0" step="1" data-band="${i}"><output>0 dB</output></label>`).join('');
 document.querySelectorAll('[data-band]').forEach(input=>input.addEventListener('input',()=>{
-  const i=Number(input.dataset.band), value=Number(input.value);
-  input.nextElementSibling.textContent=value+' dB';
-  if(filters[i])filters[i].gain.value=value;
+  const i=Number(input.dataset.band),value=Number(input.value);input.nextElementSibling.textContent=value+' dB';
+  if(eqFilters[i])eqFilters[i].gain.value=value;
 }));
-function setPreset(values){document.querySelectorAll('[data-band]').forEach((input,i)=>{input.value=values[i];input.dispatchEvent(new Event('input'))})}
-$('eqReset').addEventListener('click',()=>setPreset([0,0,0,0,0]));
-document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
-  const presets={flat:[0,0,0,0,0],bass:[8,5,0,1,2],vocal:[-2,2,5,3,0],treble:[-2,-1,0,5,7]};
-  setPreset(presets[b.dataset.preset]);
-}));
-renderAll();
+function setEQ(values){document.querySelectorAll('[data-band]').forEach((input,i)=>{input.value=values[i];input.dispatchEvent(new Event('input'));});}
+$('eqReset').onclick=()=>setEQ([0,0,0,0,0]);
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  const presets={flat:[0,0,0,0,0],bass:[8,5,0,1,2],vocal:[-2,2,5,3,0],treble:[-2,-1,0,5,7]};setEQ(presets[b.dataset.preset]);
+});
+
+async function renderPlaylists() {
+  playlists=await getAll('playlists');const box=$('playlistArea');
+  if(!playlists.length){box.innerHTML='<div class="empty-state">Create a playlist, then add songs from your library.</div>';return;}
+  box.innerHTML=playlists.map(p=>{
+    const items=(p.trackIds||[]).map(id=>tracks.find(t=>t.id===id)).filter(Boolean);
+    return `<article class="playlist-card"><h3>${escapeHtml(p.name)}</h3><p>${items.length} song(s)</p><div>${items.map(t=>`<button class="text-button" data-play="${t.id}">▶ ${escapeHtml(t.name)}</button>`).join('')}</div><button class="ghost-button" data-add-to="${p.id}">Add library songs</button><button class="ghost-button" data-delete-playlist="${p.id}">Delete</button></article>`;
+  }).join('');
+  box.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playLocal(b.dataset.play));
+  box.querySelectorAll('[data-delete-playlist]').forEach(b=>b.onclick=async()=>{await remove('playlists',b.dataset.deletePlaylist);await renderPlaylists();});
+  box.querySelectorAll('[data-add-to]').forEach(b=>b.onclick=async()=>{
+    const p=playlists.find(x=>x.id===b.dataset.addTo);if(!p||!tracks.length){notify('Add songs to your library first.');return;}
+    const options=tracks.map((t,i)=>`${i+1}. ${t.name}`).join('\n');
+    const answer=prompt(`Enter song numbers separated by commas:\n${options}`);
+    if(answer===null)return;
+    const ids=answer.split(',').map(x=>tracks[Number(x.trim())-1]?.id).filter(Boolean);
+    p.trackIds=[...new Set([...(p.trackIds||[]),...ids])];await put('playlists',p);await renderPlaylists();notify('Playlist updated.');
+  });
+}
+$('createPlaylist').onclick=async()=>{
+  const name=$('playlistName').value.trim();if(!name){notify('Enter a playlist name.');return;}
+  await put('playlists',{id:crypto.randomUUID(),name,trackIds:[],createdAt:Date.now()});$('playlistName').value='';await renderPlaylists();notify('Playlist created.');
+};
+
+async function searchOnline(term) {
+  const out=$('onlineResults');out.className='song-grid';out.innerHTML='<div class="empty-state">Searching catalogue…</div>';
+  try {
+    const url='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&media=music&country=IN&limit=30';
+    const response=await fetch(url);if(!response.ok)throw new Error('Search failed');
+    const data=await response.json(),results=(data.results||[]).filter(x=>x.kind==='song');
+    if(!results.length){out.className='empty-state';out.textContent='No results. Try a singer, film name or different spelling.';return;}
+    out.innerHTML=results.map((t,i)=>`<article class="song-card">
+      <img src="${escapeHtml((t.artworkUrl100||'').replace('100x100','300x300'))}" alt="" loading="lazy">
+      <h3 title="${escapeHtml(t.trackName)}">${escapeHtml(t.trackName)}</h3>
+      <p>${escapeHtml(t.artistName)} · ${escapeHtml(t.collectionName||'Single')}</p>
+      <div class="card-actions">${t.previewUrl?`<button class="listen" data-preview="${i}">▶ 30s preview</button>`:'<button disabled>No preview</button>'}<a href="${escapeHtml(t.trackViewUrl||'https://music.apple.com/in/search?term='+encodeURIComponent(t.trackName||''))}" target="_blank" rel="noopener">Official ↗</a></div>
+    </article>`).join('');
+    out.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>{
+      const t=results[Number(b.dataset.preview)];if(audio.dataset.objectUrl)URL.revokeObjectURL(audio.dataset.objectUrl);
+      audio.dataset.objectUrl='';audio.src=t.previewUrl;audio.play().catch(()=>notify('Preview could not start.'));
+      currentId=null;setNow(t.trackName,t.artistName);
+    });
+  } catch(error){out.className='empty-state';out.textContent='Could not reach the catalogue. Check your internet connection.';console.error(error);}
+}
+let searchTimer;
+$('globalSearch').addEventListener('input',e=>{
+  const q=e.target.value.trim();clearTimeout(searchTimer);
+  if(!q)return;
+  showView('discover');searchTimer=setTimeout(()=>searchOnline(q),400);
+});
+document.querySelectorAll('[data-query]').forEach(b=>b.onclick=()=>{showView('discover');$('globalSearch').value=b.dataset.query;searchOnline(b.dataset.query);});
+document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{const q=b.dataset.language+' Indian film songs';showView('discover');$('globalSearch').value=q;searchOnline(q);});
+
+(async()=>{
+  try{db=await openDB();await refreshLibrary();}
+  catch(error){console.error(error);notify('Browser storage unavailable. Try a current browser or private-window off.');}
+})();
+})();

@@ -1,38 +1,29 @@
-# KY Melox — personal music player starter
+# KY Melox v0.3
 
-This is the first browser-based prototype of KY Melox.
+A browser-based personal music player.
 
-## What works in this starter
-- Responsive dark music-player interface
-- Add and play audio files selected from your device
-- Previous, next, play/pause, seek and volume controls
-- Local-library search
-- Language filter placeholders (you can organize your own files by language in a later version)
-- 5-band Web Audio equalizer for audio played in the page
+## Features
+- Responsive dark-purple interface
+- Local audio files saved persistently in IndexedDB on this browser/device
+- Search and filter local library
+- Favourites
+- Create playlists and add local tracks
+- Previous / next / play / pause / seek / volume
+- 5-band Web Audio equalizer with presets
+- Apple iTunes Search API for online discovery and available short previews
 
-## Run locally
-1. Unzip the project.
-2. Open `index.html` in a modern browser.
-3. Choose **Add music files** and select audio files you own or are authorized to use.
+## Deploy on GitHub Pages
+Upload/replace these files in the repository root:
+- `index.html`
+- `style.css`
+- `app.js`
+- `manifest.webmanifest`
 
-For best results, serve the folder from a local development server rather than opening the file directly. In the folder, run:
-```bash
-python3 -m http.server 8000
-```
-Then open `http://localhost:8000`.
+Commit to `main`. GitHub Pages will redeploy automatically.
 
-## Publish with GitHub Pages
-1. Create a GitHub repository named `ky-melox`.
-2. Upload `index.html`, `style.css`, `app.js`, and this README to the repository root.
-3. In the repository, open **Settings → Pages**.
-4. Under Build and deployment, choose **Deploy from a branch**.
-5. Select `main` and `/ (root)`, then Save.
-6. GitHub will provide the website URL after deployment.
-
-## Important limitations
-- This starter does not include a commercial music catalogue or scrape other services.
-- It plays files you select locally. A browser cannot silently scan all music on your device.
-- The equalizer works only for audio routed through this page and depends on browser support.
-- This is a prototype, not yet a complete streaming service or AI karaoke system.
-- For online catalogues, use sources whose API and playback terms explicitly permit the intended integration.
-- Browser storage and offline caching need a separate implementation; object URLs created for selected files are temporary and are not persistent downloads.
+## Important
+- Local audio files are stored in this browser on this device; they are not uploaded to GitHub or a server.
+- Clearing browser website data may erase the local library. Keep original audio files backed up.
+- Online catalogue results are discovery links and previews only when provided. Full-track access depends on the rights holder and official service.
+- Do not put private API keys in front-end JavaScript.
+- PWA manifest is included; service-worker/offline-shell support will be added in a later version.
